@@ -23,7 +23,7 @@ const ThemeToggle = (props: Props) => {
       onPressIn={toggleColorScheme}
       size="icon"
       variant="ghost"
-      className="ios:size-9 rounded-full web:mx-4">
+      className="ios:size-9 rounded-full">
       <Icon as={THEME_ICONS[colorScheme ?? 'light']} className="size-5" />
     </Button>
   );

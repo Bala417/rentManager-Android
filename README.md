@@ -1,74 +1,282 @@
-# Minimal Template
+# Rent Manager - Offline React Native Expo App
 
-This is a [React Native](https://reactnative.dev/) project built with [Expo](https://expo.dev/) and [React Native Reusables](https://reactnativereusables.com).
+A fully offline rent management application built with React Native, Expo, TypeScript, and SQLite. Perfect for landlords and property managers who need to track tenants, properties, and rent payments without requiring an internet connection.
 
-It was initialized using the following command, then the `Minimal (Nativewind)` template was selected when prompted:
+## 📱 Features
+
+- **100% Offline** - All data stored locally using Expo SQLite
+- **Type-Safe** - Built entirely with TypeScript
+- **Reusable Components** - Modular React Native components
+- **Property Management** - Track multiple properties and units
+- **Tenant Management** - Store tenant information and lease details
+- **Rent Tracking** - Record rent payments and track dues
+- **Payment History** - View complete payment history per tenant
+- **Reports** - Generate monthly/yearly rent collection reports
+- **Dark Mode Support** - Automatic theme switching
+
+## 🛠️ Tech Stack
+
+| Technology       | Purpose              |
+| ---------------- | -------------------- |
+| React Native     | Mobile framework     |
+| Expo             | Development platform |
+| TypeScript       | Type safety          |
+| Expo SQLite      | Local database       |
+| React Navigation | Screen navigation    |
+| Zustand          | State management     |
+| React Hook Form  | Form handling        |
+| Zod              | Validation           |
+
+## 📋 Prerequisites
+
+- Node.js (v18 or later)
+- npm
+- Expo Go app (for testing on physical device)
+- Android Studio / Xcode (for emulators)
+
+## 🚀 Installation
 
 ```bash
-npx @react-native-reusables/cli@latest init
+# Clone the repository
+git clone https://github.com/Bala417/rentManager-Android.git
+cd renManager-Android
+
+# Install dependencies
+npm install
+
+# Start the development server
+npm run dev
 ```
 
-## Getting Started
+## 📁 Project Structure
 
-To run the development server:
+```
+rent-manager/
+├── src/
+│   ├── components/          # Reusable UI components
+│   │   ├── common/
+│   │   │   ├── Button.tsx
+│   │   │   ├── Card.tsx
+│   │   │   ├── Input.tsx
+│   │   │   ├── Modal.tsx
+│   │   │   ├── EmptyState.tsx
+│   │   │   └── LoadingSpinner.tsx
+│   │   ├── property/
+│   │   │   ├── PropertyCard.tsx
+│   │   │   └── PropertyForm.tsx
+│   │   ├── tenant/
+│   │   │   ├── TenantCard.tsx
+│   │   │   └── TenantForm.tsx
+│   │   └── payment/
+│   │       ├── PaymentCard.tsx
+│   │       └── PaymentForm.tsx
+│   ├── db/
+│   │   ├── database.ts      # SQLite initialization
+│   │   ├── migrations.ts    # Schema migrations
+│   │   └── queries/
+│   │       ├── properties.ts
+│   │       ├── tenants.ts
+│   │       └── payments.ts
+│   ├── screens/
+│   │   ├── DashboardScreen.tsx
+│   │   ├── PropertiesScreen.tsx
+│   │   ├── PropertyDetailScreen.tsx
+│   │   ├── TenantsScreen.tsx
+│   │   ├── TenantDetailScreen.tsx
+│   │   ├── PaymentsScreen.tsx
+│   │   └── SettingsScreen.tsx
+│   ├── navigation/
+│   │   ├── AppNavigator.tsx
+│   │   └── types.ts
+│   ├── hooks/
+│   │   ├── useProperties.ts
+│   │   ├── useTenants.ts
+│   │   └── usePayments.ts
+│   ├── store/
+│   │   └── useAppStore.ts
+│   ├── types/
+│   │   └── index.ts
+│   ├── utils/
+│   │   ├── formatters.ts
+│   │   └── validators.ts
+│   └── theme/
+│       ├── colors.ts
+│       └── spacing.ts
+├── assets/
+├── app.json
+├── package.json
+├── tsconfig.json
+└── README.md
+```
+
+## 🗄️ Database Schema
+
+### Properties Table
+
+```sql
+CREATE TABLE IF NOT EXISTS properties (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  address TEXT NOT NULL,
+  type TEXT NOT NULL,
+  units INTEGER DEFAULT 1,
+  rent_amount REAL NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### Tenants Table
+
+```sql
+CREATE TABLE IF NOT EXISTS tenants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  property_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  email TEXT,
+  lease_start TEXT NOT NULL,
+  lease_end TEXT NOT NULL,
+  rent_amount REAL NOT NULL,
+  deposit REAL DEFAULT 0,
+  is_active INTEGER DEFAULT 1,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE
+);
+```
+
+### Payments Table
+
+```sql
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  amount REAL NOT NULL,
+  payment_date TEXT NOT NULL,
+  period_month TEXT NOT NULL,
+  period_year INTEGER NOT NULL,
+  method TEXT DEFAULT 'cash',
+  notes TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+```
+
+## 🔧 Usage
+
+### Database Initialization
+
+```typescript
+// src/db/database.ts
+import * as SQLite from 'expo-sqlite';
+
+export const db = SQLite.openDatabaseSync('rentmanager.db');
+
+export const initDatabase = () => {
+  db.execSync(`
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS properties (...);
+    CREATE TABLE IF NOT EXISTS tenants (...);
+    CREATE TABLE IF NOT EXISTS payments (...);
+  `);
+};
+```
+
+### Example Query
+
+```typescript
+// src/db/queries/properties.ts
+import { db } from '../database';
+import { Property } from '../../types';
+
+export const getAllProperties = (): Property[] => {
+  return db.getAllSync<Property>('SELECT * FROM properties ORDER BY name');
+};
+
+export const createProperty = (property: Omit<Property, 'id'>): number => {
+  const result = db.runSync(
+    `INSERT INTO properties (name, address, type, units, rent_amount) 
+     VALUES (?, ?, ?, ?, ?)`,
+    [property.name, property.address, property.type, property.units, property.rent_amount]
+  );
+  return result.lastInsertRowId;
+};
+```
+
+### Using Reusable Components
+
+```tsx
+import { Button } from '@/components/common/Button';
+import { Input } from '@/components/common/Input';
+import { Card } from '@/components/common/Card';
+
+<Card>
+  <Input
+    label="Property Name"
+    placeholder="Enter property name"
+    value={name}
+    onChangeText={setName}
+  />
+  <Button title="Save" onPress={handleSave} variant="primary" />
+</Card>;
+```
+
+## 📱 Screens Overview
+
+- **Dashboard** - Overview of properties, active tenants, monthly income, and pending payments
+- **Properties** - List, add, edit, and delete properties
+- **Property Detail** - View property details and associated tenants
+- **Tenants** - List all tenants with search and filter
+- **Tenant Detail** - View tenant info, lease status, and payment history
+- **Payments** - Record new payments and view all transactions
+- **Settings** - App preferences and data export
+
+## 🧪 Testing
 
 ```bash
-    npm run dev
-    # or
-    yarn dev
-    # or
-    pnpm dev
-    # or
-    bun dev
+# Run tests
+npm test
+
+# Run with coverage
+npm test -- --coverage
 ```
 
-This will start the Expo Dev Server. Open the app in:
-
-- **iOS**: press `i` to launch in the iOS simulator _(Mac only)_
-- **Android**: press `a` to launch in the Android emulator
-- **Web**: press `w` to run in a browser
-
-You can also scan the QR code using the [Expo Go](https://expo.dev/go) app on your device. This project fully supports running in Expo Go for quick testing on physical devices.
-
-## Adding components
-
-You can add more reusable components using the CLI:
+## 📦 Building for Production
 
 ```bash
-npx react-native-reusables/cli@latest add [...components]
+# Android
+npx expo build:android
+
+# iOS
+npx expo build:ios
+
+# Or using EAS
+eas build --platform all
 ```
 
-> e.g. `npx react-native-reusables/cli@latest add input textarea`
+## 🤝 Contributing
 
-If you don't specify any component names, you'll be prompted to select which components to add interactively. Use the `--all` flag to install all available components at once.
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-## Project Features
+## 📄 License
 
-- ⚛️ Built with [Expo Router](https://expo.dev/router)
-- 🎨 Styled with [Tailwind CSS](https://tailwindcss.com/) via [Nativewind](https://www.nativewind.dev/)
-- 📦 UI powered by [React Native Reusables](https://github.com/founded-labs/react-native-reusables)
-- 🚀 New Architecture enabled
-- 🔥 Edge to Edge enabled
-- 📱 Runs on iOS, Android, and Web
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## Learn More
+## 🙏 Acknowledgments
 
-To dive deeper into the technologies used:
+- [Expo Documentation](https://docs.expo.dev/)
+- [Expo SQLite](https://docs.expo.dev/versions/latest/sdk/sqlite/)
+- [React Native Reusable Components Guide](https://reactnative.dev/docs/design)
 
-- [React Native Docs](https://reactnative.dev/docs/getting-started)
-- [Expo Docs](https://docs.expo.dev/)
-- [Nativewind Docs](https://www.nativewind.dev/)
-- [React Native Reusables](https://reactnativereusables.com)
+## 📞 Support
 
-## Deploy with EAS
-
-The easiest way to deploy your app is with [Expo Application Services (EAS)](https://expo.dev/eas).
-
-- [EAS Build](https://docs.expo.dev/build/introduction/)
-- [EAS Updates](https://docs.expo.dev/eas-update/introduction/)
-- [EAS Submit](https://docs.expo.dev/submit/introduction/)
+For issues and questions, please open an issue on GitHub or contact the maintainers.
 
 ---
 
-If you enjoy using React Native Reusables, please consider giving it a ⭐ on [GitHub](https://github.com/founded-labs/react-native-reusables). Your support means a lot!
-# rentManager-Android
+**Made with ❤️ using React Native & Expo**
