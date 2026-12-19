@@ -2,6 +2,8 @@
   "name": "rentManager",
   "main": "expo-router/entry",
   "version": "1.0.0",
+  "license": "MIT",
+  "author": "Balakrishnan <balakrishnan417@gmail.com>",
   "scripts": {
     "dev": "expo start -c",
     "android": "expo start -c --android",

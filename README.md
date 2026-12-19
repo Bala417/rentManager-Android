@@ -1,3 +1,5 @@
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 # Rent Manager - Offline React Native Expo App
 
 A fully offline rent management application built with React Native, Expo, TypeScript, and SQLite. Perfect for landlords and property managers who need to track tenants, properties, and rent payments without requiring an internet connection.
